@@ -453,11 +453,17 @@ textarea{font:inherit;font-size:13px;width:100%;padding:5px 7px;border:1px solid
   .viewtabs button{padding:7px 9px;font-size:12px;white-space:nowrap}
   #pdfAll{font-size:12px;padding:7px 10px;width:100%}
   .sheets{gap:12px;align-items:flex-start}
-  .sheets .sheet{transform:scale(var(--k,1));transform-origin:0 0;margin:0 calc(210mm * (var(--k,1) - 1)) calc(297mm * (var(--k,1) - 1)) 0;flex:none}
+  .sheets .sheet{transform:translateX(var(--mx,0px)) scale(var(--k,1));transform-origin:0 0;margin:0 calc(210mm * (var(--k,1) - 1)) calc(297mm * (var(--k,1) - 1)) 0;flex:none}
   .addsheet{width:100%}
   .sheet .ztools,.sheet .zsave{opacity:1!important}
   .sheet svg .note{touch-action:none}
   .pop{left:8px!important;right:8px!important;width:auto!important;top:auto!important;bottom:84px!important;max-height:58vh;overflow:auto}
+  body.m-focus .pop{top:var(--popTop,8px)!important;bottom:auto!important;max-height:42vh;padding:8px 10px 10px;font-size:12.5px;box-shadow:0 8px 24px rgba(0,0,0,.28);z-index:80}
+  body.m-focus .pop label{margin-top:4px}
+  body.m-focus .pop .nav{flex-wrap:wrap}
+  body.m-focus .sheets .sheet{transition:none}
+  body.m-focus .mnav,body.m-focus .fab{display:none!important}
+  .sheets{overflow-x:clip}
   .modal{padding:8px;align-items:flex-end}
   .mbox,.mbox.wide,.mbox.help,.mbox.tuto{width:100%;max-height:86vh;overflow:auto}
   .gallery.g6{grid-template-columns:repeat(3,1fr)}
@@ -1541,7 +1547,7 @@ function applyLayout(){
   document.querySelector(".app").classList.toggle("min", SIDE_MIN && !m);
   document.body.classList.toggle("mobile", m);
   if (!m) document.body.classList.remove("m-side", "m-recap");
-  const sh = $("#sheets"); if (sh){ sh.style.zoom = ""; sh.style.setProperty("--k", m ? Math.min(1, (innerWidth - 16) / 794).toFixed(4) : "1"); }
+  const sh = $("#sheets"); if (sh && !(m && typeof MF !== "undefined" && MF !== null)){ sh.style.zoom = ""; sh.style.setProperty("--k", m ? Math.min(1, (Math.min(innerWidth, screen.width || innerWidth) - 16) / 794).toFixed(4) : "1"); sh.style.setProperty("--mx", "0px"); }
 }
 addEventListener("resize", applyLayout);
 function setSideMin(v, init){
@@ -2307,7 +2313,8 @@ function openPop(zi, i, focus, cx, cy){
     pop.style.left = Math.max(8, x) + "px"; pop.style.top = Math.max(8, y) + "px";
   }
   const f = pop.querySelector(`[data-pk="${focus === "a" && i > 0 ? "a" : "l"}"]`);
-  if (f){ f.focus(); f.select(); }
+  if (f){ f.focus({preventScroll: true}); f.select(); }
+  mFocus(zi);
 }
 function openParamPop(zi, key, cx, cy){
   if (zi !== S.sel) select(zi);
@@ -2326,7 +2333,8 @@ function openParamPop(zi, key, cx, cy){
     if (y + h > innerHeight - 8) y = innerHeight - h - 8;
     pop.style.left = Math.max(8, x) + "px"; pop.style.top = Math.max(8, y) + "px";
   }
-  const f = pop.querySelector("input,select"); f.focus(); if (f.select) f.select();
+  const f = pop.querySelector("input,select"); f.focus({preventScroll: true}); if (f.select) f.select();
+  mFocus(zi);
 }
 const varToggle = v => `<div class="tog">${[["","Fixe (mm)"],["X","X"],["Y","Y"]].map(([m, l]) =>
   `<button data-pa="var" data-v="${m}" class="${(isVar(v) ? varOf(v) : "") === m ? "on" : ""}">${l}</button>`).join("")}</div>`;
@@ -2355,6 +2363,43 @@ function buildPop(){
 function closePop(){
   if (!EDIT) return;
   const zi = EDIT.zi; EDIT = null; pop.classList.remove("open"); updateZoneView(zi);
+  mUnfocus();
+}
+/* Phone: zoom on the drawing being edited, so the dimensions stay readable */
+var MF = null, MF_T = 0;
+function mFocus(zi){
+  if (!isMobile()) return;
+  MF = zi; document.body.classList.add("m-focus"); window.POP_T = Date.now();
+  requestAnimationFrame(() => requestAnimationFrame(mFit));
+}
+function mFit(){
+  if (MF === null || !pop.classList.contains("open")) return;
+  const svg = document.getElementById("zsvg" + MF); if (!svg) return;
+  const sh = $("#sheets"), vv = window.visualViewport || {width: innerWidth, height: innerHeight, offsetTop: 0, offsetLeft: 0};
+  placePopM();
+  const k0 = parseFloat(sh.style.getPropertyValue("--k")) || 1, r0 = svg.getBoundingClientRect();
+  const W = r0.width / k0, H = r0.height / k0, popH = pop.offsetHeight;
+  const k = Math.max(0.35, Math.min(2.4, (Math.min(vv.width, screen.width || vv.width) - 12) / W, (vv.height - popH - 28) / H));
+  sh.style.setProperty("--k", k.toFixed(4));
+  let r = svg.getBoundingClientRect();
+  const mx = (parseFloat(sh.style.getPropertyValue("--mx")) || 0) - (r.left - vv.offsetLeft - (vv.width - r.width) / 2);
+  sh.style.setProperty("--mx", Math.min(0, mx).toFixed(1) + "px");
+  r = svg.getBoundingClientRect();
+  MF_T = Date.now();
+  window.scrollBy(0, r.top - vv.offsetTop - popH - 18);
+  placePopM();
+}
+function placePopM(){ const vv = window.visualViewport; pop.style.setProperty("--popTop", ((vv ? vv.offsetTop : 0) + 8) + "px"); }
+function mUnfocus(){
+  if (MF === null) return;
+  const zi = MF; MF = null; document.body.classList.remove("m-focus"); pop.style.removeProperty("--popTop");
+  applyLayout(); window.scrollTo(0, window.scrollY);
+  requestAnimationFrame(() => { const el = document.getElementById("zsvg" + zi); if (el){ const r = el.getBoundingClientRect(); if (r.top < 0 || r.bottom > innerHeight - 80) window.scrollBy(0, r.top - 70); } });
+}
+if (window.visualViewport){
+  let t = null;
+  visualViewport.addEventListener("resize", () => { if (MF === null) return; placePopM(); clearTimeout(t); t = setTimeout(mFit, 120); });
+  visualViewport.addEventListener("scroll", () => { if (MF !== null) placePopM(); });
 }
 function popChanged(){ renderEditor(); updateZoneView(EDIT.zi); updateLgOut(); renderList(); persist(); }
 
@@ -2397,7 +2442,8 @@ function openNotePop(zi, k, cx, cy){
     if (y + h > innerHeight - 8) y = innerHeight - h - 8;
     pop.style.left = Math.max(8, x) + "px"; pop.style.top = Math.max(8, y) + "px";
   }
-  const f = pop.querySelector("input"); f.focus(); f.select();
+  const f = pop.querySelector("input"); f.focus({preventScroll: true}); f.select();
+  mFocus(zi);
 }
 $("#sheets").addEventListener("pointerdown", e => {
   const g = e.target.closest("[data-note]"); if (!g || NOTE_PLACE !== null) return;
