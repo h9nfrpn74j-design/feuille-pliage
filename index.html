@@ -504,6 +504,9 @@ textarea{font:inherit;font-size:13px;width:100%;padding:5px 7px;border:1px solid
 #expedBody .box.on{background:#16a34a;border-color:#16a34a;position:relative}
 #expedBody .box.on::after{content:"✓";color:#fff;font:700 12px/1 system-ui;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}
 #expedBody tr.shipped td{color:#16a34a}
+.sheet svg .facesym{cursor:pointer}
+.sheet svg .facesym:hover path{stroke:#1f6feb}
+.sheet .ztools .zt-face.off{opacity:.6;text-decoration:line-through}
 </style>
 </head>
 <body>
@@ -513,7 +516,7 @@ textarea{font:inherit;font-size:13px;width:100%;padding:5px 7px;border:1px solid
   <aside class="side" id="side">
     <div class="brand">
       <div class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 18V8l8 4v8M12 12l8-4v10"/><path d="M4 8l8-4 8 4"/></svg></div>
-      <div><h1>Feuille de pliage</h1><p>Bureau d'études · DUVERGT <span style="opacity:.55;font-size:10px">· v2026-12-17f</span></p></div>
+      <div><h1>Feuille de pliage</h1><p>Bureau d'études · DUVERGT <span style="opacity:.55;font-size:10px">· v2026-12-17g</span></p></div>
       <div class="brand-act"><button class="side-toggle tuto-btn" id="tutoBtn" title="Vidéo explicative (1 min)"></button><button class="side-toggle" id="sideToggle"></button></div>
     </div>
 
@@ -909,7 +912,9 @@ function drawProfile(z, W, H, zi){
       const tgt = {x:A.x+(B.x-A.x)*0.3 + n.x*0.8, y:A.y+(B.y-A.y)*0.3 + n.y*0.8};
       const dist = z.face === "ext" ? 13 : 9;
       const dir = {x:n.x*0.8 - u.x*0.6, y:n.y*0.8 - u.y*0.6}; const dl=Math.hypot(dir.x,dir.y); dir.x/=dl; dir.y/=dl;
-      out += faceSymbol({x:tgt.x+dir.x*dist, y:tgt.y+dir.y*dist}, tgt);
+      const F0 = {x:tgt.x+dir.x*dist, y:tgt.y+dir.y*dist};
+      out += `<g data-zface="${zi}" class="facesym">` + faceSymbol(F0, tgt) +
+        `<circle class="hitn" data-zface="${zi}" cx="${((F0.x+tgt.x)/2).toFixed(2)}" cy="${((F0.y+tgt.y)/2).toFixed(2)}" r="${(dist/2+2).toFixed(1)}" fill="transparent"/></g>`;
     }
   }
   LAST[zi] = {segs: g.segs.map(q => ({i: q.i, a: T(q.a), b: T(q.b)}))};
@@ -1182,6 +1187,7 @@ function zoneHTML(zi, top, last){
     h += `<svg id="zsvg${zi}" style="left:${FX}mm;top:${body}mm;width:101mm;height:${ZH-RH}mm" viewBox="0 0 101 ${ZH-RH}"></svg>
       <div class="ztools" style="left:${FX+2}mm;top:${body+2}mm">
         <button data-zshape="${zi}" title="Changer la forme de ce pliage">${ico("forme")}<span>Changer la forme</span></button>
+        ${kindOf(z) === "profil" ? `<button data-zface="${zi}" class="zt-face${z.face === "none" ? " off" : ""}" title="Sens de la face laquée (ou la retirer)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 15c3-5 7-5 10 0s6 4 8-1"/><path d="M17 9l4 5-6 1"/></svg><span>Face laquée</span></button>` : ""}
         <button data-zdel="${zi}" class="zt-del" title="Supprimer ce pliage">${ico("trash")}</button></div>
       <button class="zsave" data-msave="${zi}" style="left:${FX+2.5}mm;top:${top+ZH-9.5}mm" title="Enregistrer ce pliage comme modèle">${ico("save")}<span>Enregistrer comme modèle</span></button>
       <div class="zone${zi===S.sel?" on":""}" data-zone="${zi}" style="left:${FX}mm;top:${top}mm;width:${FW}mm;height:${ZH}mm;z-index:0"><div class="zsel"></div></div>`;
@@ -2385,6 +2391,27 @@ function openPop(zi, i, focus, cx, cy){
   if (f){ f.focus({preventScroll: true}); f.select(); }
   mFocus(zi);
 }
+function openFacePop(zi, cx, cy){
+  if (zi !== S.sel) select(zi);
+  const z = S.zones[zi], v = z.face || "ext";
+  EDIT = {zi, face: true}; window.POP_T = Date.now();
+  pop.innerHTML = `<div class="ph">Face laquée <span>· ${esc(z.rep || z.preset || "")}</span>
+      <button class="sm" data-pa="close" title="Fermer (Échap)">×</button></div>
+    <label>Côté laqué (flèche sur le dessin)</label>
+    <div class="tog"><button data-pa="face" data-v="ext" class="${v === "ext" ? "on" : ""}">Extérieur</button><button data-pa="face" data-v="int" class="${v === "int" ? "on" : ""}">Intérieur</button></div>
+    <div class="nav"><button class="sm" data-pa="face" data-v="none" ${v === "none" ? "disabled" : ""}>Retirer le symbole</button>
+      <button class="sm" data-pa="face" data-v="flip" ${v === "none" ? "disabled" : ""}>⇄ Inverser</button></div>`;
+  pop.classList.add("open");
+  if (cx !== undefined){
+    const w = 250, h = pop.offsetHeight || 140;
+    let x = cx + 14, y = cy + 14;
+    if (x + w > innerWidth - 8) x = cx - w - 14;
+    if (y + h > innerHeight - 8) y = innerHeight - h - 8;
+    pop.style.left = Math.max(8, x) + "px"; pop.style.top = Math.max(8, y) + "px";
+  }
+  updateZoneView(zi);
+  mFocus(zi);
+}
 function openParamPop(zi, key, cx, cy){
   if (zi !== S.sel) select(zi);
   EDIT = {zi, param:key}; window.POP_T = Date.now();
@@ -2436,7 +2463,7 @@ function closePop(){
 }
 /* Phone: zoom on the drawing being edited, so the dimensions stay readable */
 var MF = null, MF_T = 0;
-const APP_VER = "2026-12-17f";
+const APP_VER = "2026-12-17g";
 try { if (/^https?:$/.test(location.protocol) && /github\.io$/.test(location.hostname))
   fetch("version.json?t=" + Date.now(), {cache: "no-store"}).then(r => r.ok ? r.json() : null).then(j => {
     if (j && j.v && j.v !== APP_VER && sessionStorage.getItem("upd") !== j.v){ sessionStorage.setItem("upd", j.v); location.replace(location.pathname + "?v=" + encodeURIComponent(j.v)); }
@@ -2587,6 +2614,8 @@ document.addEventListener("pointerup", e => {
 $("#sheets").addEventListener("click", e => {
   const zs = e.target.closest("[data-zshape]"), zd = e.target.closest("[data-zdel]");
   if (zs){ e.stopPropagation(); return openAddPicker(+zs.dataset.zshape); }
+  const zf = e.target.closest("[data-zface]");
+  if (zf && NOTE_PLACE === null){ e.stopPropagation(); return openFacePop(+zf.dataset.zface, e.clientX, e.clientY); }
   if (zd){ e.stopPropagation(); return confirmDeleteZone(+zd.dataset.zdel); }
   if (e.target.closest("[data-addzone]")){ e.stopPropagation(); if (NOTE_PLACE !== null) stopNotePlacement(); return addZone(); }
   if (NOTE_PLACE !== null){
@@ -2633,6 +2662,12 @@ pop.addEventListener("click", e => {
   const b = e.target.closest("[data-pa]"); if (!b || !EDIT) return;
   const z = S.zones[EDIT.zi], a = b.dataset.pa;
   if (a === "close") return closePop();
+  if (a === "face"){
+    let v = b.dataset.v; if (v === "flip") v = (z.face === "int") ? "ext" : "int";
+    z.face = v; updateZoneView(EDIT.zi); renderEditor(); renderSheets(); persist();
+    toast(v === "none" ? "Symbole de face laquée retiré" : "Face laquée : " + (v === "ext" ? "extérieur" : "intérieur"));
+    const zi = EDIT.zi; EDIT = null; pop.classList.remove("open"); return openFacePop(zi);
+  }
   if (a === "npreset"){ z.notes[EDIT.note].t = b.dataset.v; updateZoneView(EDIT.zi); renderNotes(); persist(); return openNotePop(EDIT.zi, EDIT.note); }
   if (a === "ndel"){ const zi = EDIT.zi, k = EDIT.note, n = z.notes[k]; z.notes.splice(k, 1); closePop(); renderNotes(); persist();
     return toast("Note supprimée", () => { z.notes.splice(k, 0, n); updateZoneView(zi); renderNotes(); persist(); }); }
@@ -2681,7 +2716,7 @@ $("#side").addEventListener("click", e => {
 });
 document.addEventListener("mousedown", e => {
   if (!EDIT) return;
-  if (pop.contains(e.target) || e.target.closest("[data-pseg],svg [data-param],[data-note]")) return;
+  if (pop.contains(e.target) || e.target.closest("[data-pseg],svg [data-param],[data-note],[data-zface]")) return;
   closePop();
 });
 $(".main").addEventListener("scroll", () => { if (Date.now() - (window.POP_T || 0) > 900) closePop(); });
@@ -2705,7 +2740,7 @@ const TOUR = [
     before: () => { const e = document.querySelector(".sheet .zadd") || document.querySelector(".addsheet"); if (e) e.scrollIntoView({block: "center"}); }},
   {title: "Dessiner à main levée", text: "Pour une forme spéciale : « Main levée » dans le choix du modèle, ou ce bouton. Un clic pour le départ, un clic par pli, <b>Entrée</b> pour terminer. Longueurs calées sur 5 mm, angles sur 15° (Maj = angle libre).",
     el: () => $("#freeStart"), before: () => { setSideMin(false); setTab("forme"); }},
-  {title: "Changer la forme ou supprimer", text: "En haut de chaque cadre : <b>Changer la forme</b> (le tableau et la tôle sont gardés) et la <b>corbeille</b>, qui demande toujours une confirmation.",
+  {title: "Changer la forme ou supprimer", text: "Dans chaque cadre : <b>Changer la forme</b> (le tableau et la tôle sont gardés), <b>Face laquée</b> (inverser le sens de la flèche ou la retirer — on peut aussi toucher la flèche) et la <b>corbeille</b>, qui demande toujours une confirmation.",
     el: () => { const e = document.querySelector(`.ztools [data-zshape="${S.sel}"]`); return e && e.parentElement; },
     before: () => { setView("sheets"); const z = document.querySelector(`.zone[data-zone="${S.sel}"]`); if (z) z.scrollIntoView({block: "center"}); }},
   {title: "Vos pliages", text: "Chaque carte est un pliage : cliquez pour le sélectionner. La disquette l'enregistre comme <b>modèle</b> réutilisable. En dessous : dupliquer, monter, descendre, supprimer.",
