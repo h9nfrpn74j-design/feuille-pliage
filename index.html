@@ -507,7 +507,7 @@ textarea{font:inherit;font-size:13px;width:100%;padding:5px 7px;border:1px solid
   <aside class="side" id="side">
     <div class="brand">
       <div class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 18V8l8 4v8M12 12l8-4v10"/><path d="M4 8l8-4 8 4"/></svg></div>
-      <div><h1>Feuille de pliage</h1><p>Bureau d'études · DUVERGT <span style="opacity:.55;font-size:10px">· v2026-12-17d</span></p></div>
+      <div><h1>Feuille de pliage</h1><p>Bureau d'études · DUVERGT <span style="opacity:.55;font-size:10px">· v2026-12-17e</span></p></div>
       <div class="brand-act"><button class="side-toggle tuto-btn" id="tutoBtn" title="Vidéo explicative (1 min)"></button><button class="side-toggle" id="sideToggle"></button></div>
     </div>
 
@@ -1163,7 +1163,7 @@ function zoneHTML(zi, top, last){
     h += `<tr style="height:7.85mm">`;
     for (const c of TC.idx){
       const v = z ? ((z.rows[r]||[])[c] ?? "") : "";
-      h += `<td>${z?`<input data-cell="${zi},${r},${c}" value="${esc(v)}">`:""}</td>`;
+      h += `<td>${z?`<input data-cell="${zi},${r},${c}"${[1,2,3,5].includes(c) ? ' inputmode="decimal"' : ""} value="${esc(v)}">`:""}</td>`;
     }
     h += `</tr>`;
   }
@@ -2377,7 +2377,7 @@ function closePop(){
 }
 /* Phone: zoom on the drawing being edited, so the dimensions stay readable */
 var MF = null, MF_T = 0;
-const APP_VER = "2026-12-17d";
+const APP_VER = "2026-12-17e";
 try { if (/^https?:$/.test(location.protocol) && /github\.io$/.test(location.hostname))
   fetch("version.json?t=" + Date.now(), {cache: "no-store"}).then(r => r.ok ? r.json() : null).then(j => {
     if (j && j.v && j.v !== APP_VER && sessionStorage.getItem("upd") !== j.v){ sessionStorage.setItem("upd", j.v); location.replace(location.pathname + "?v=" + encodeURIComponent(j.v)); }
@@ -2409,7 +2409,8 @@ function mFit(){
   let mx = (parseFloat(sh.style.getPropertyValue("--mx")) || 0) - (r.left - vv.offsetLeft - (vw - r.width) / 2);
   mx = Math.max(Math.min(0, mx), Math.min(0, vw - 794 * k - 4));
   sh.style.setProperty("--mx", mx.toFixed(1) + "px");
-  r = (MF.mode === "field" ? MF.el : tgt).getBoundingClientRect();
+  if (MF.mode === "field"){ MF_T = Date.now(); try { MF.el.scrollIntoView({block: "center", inline: "nearest"}); } catch(e){} return; }
+  r = tgt.getBoundingClientRect();
   const want = MF.mode === "field" ? vv.height * 0.3 : MF.mode === "free" ? Math.max(8, (vv.height - botRes - r.height) / 2) : topRes;
   MF_T = Date.now();
   window.scrollBy(0, r.top - vv.offsetTop - want);
@@ -2424,7 +2425,14 @@ function mUnfocus(){
 }
 if (window.visualViewport){
   let t = null;
-  visualViewport.addEventListener("resize", () => { if (!MF) return; if (MF.mode === "pop") placePopM(); clearTimeout(t); t = setTimeout(mFit, 120); });
+  visualViewport.addEventListener("resize", () => {
+    document.body.style.setProperty("--vvTop", visualViewport.offsetTop + "px");
+    if (!MF) return;
+    if (MF.mode === "pop") placePopM();
+    document.body.classList.toggle("m-kb", kbOpen());
+    if (MF.mode === "field") return;            /* the phone keeps the cell visible by itself */
+    clearTimeout(t); t = setTimeout(mFit, 380); /* once, after the keyboard has finished moving */
+  });
   visualViewport.addEventListener("scroll", () => { if (MF && MF.mode === "pop") placePopM(); document.body.style.setProperty("--vvTop", visualViewport.offsetTop + "px"); });
 }
 /* Phone: typing in a cell or field of the sheet zooms on it */
