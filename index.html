@@ -4,7 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script>
-try { if (/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)){ const m = document.querySelector('meta[name="viewport"]'); if (m) m.content = "width=device-width, initial-scale=1, maximum-scale=1"; } } catch(e){}
+try { if (/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)){
+  /* iPhone: pinch-zoom stays available; the automatic zoom of Safari on a text field is blocked only while a field is being touched / typed in */
+  const vp = () => document.querySelector('meta[name="viewport"]'), FREE = "width=device-width, initial-scale=1", LOCK = FREE + ", maximum-scale=1";
+  let unl = null;
+  document.addEventListener("touchstart", e => { const t = e.target; if (t && t.closest && t.closest("input,textarea,select")){ clearTimeout(unl); const m = vp(); if (m) m.content = LOCK; } }, {capture: true, passive: true});
+  document.addEventListener("focusout", () => { clearTimeout(unl); unl = setTimeout(() => { const a = document.activeElement; if (a && /INPUT|TEXTAREA|SELECT/.test(a.tagName)) return; const m = vp(); if (m) m.content = FREE; }, 400); }, true);
+} } catch(e){}
 window.onerror=function(m,src,l,c){try{if(!l||/^Script error/i.test(m))return;var b=document.getElementById("jsWait");if(!b)return;b.style.cssText="display:block;background:#fee2e2;color:#991b1b;border:2px solid #dc2626;padding:10px;margin:8px;border-radius:8px;font:600 13px system-ui;white-space:pre-wrap;word-break:break-word";b.textContent="Erreur au démarrage (envoyez une capture de ce cadre) :\n"+m+"\nligne "+l+":"+c+"\n"+navigator.userAgent;}catch(e){}};
 </script>
 <title>Feuille de pliage</title>
@@ -465,7 +471,7 @@ textarea{font:inherit;font-size:13px;width:100%;padding:5px 7px;border:1px solid
   body.m-focus .sheets .sheet{transition:none}
   body.m-focus .main{padding-bottom:100vh!important}
   body.m-field .sheets{overflow-x:auto;-webkit-overflow-scrolling:touch}
-  body.m-focus .sheet .ztools,body.m-focus .sheet .zsave,body.m-focus .sheet .zadd{display:none!important}
+  body.m-focus .sheet .ztools,body.m-focus .sheet .zsave,body.m-focus .sheet .zadd{visibility:hidden!important;pointer-events:none!important}
   .mdone{display:none}
   body.m-field .mdone{display:block;position:fixed;right:10px;top:calc(var(--vvTop,0px) + 10px);z-index:90;background:#1c2430;color:#fff;border:0;border-radius:20px;padding:9px 16px;font:700 15px system-ui;box-shadow:0 6px 16px rgba(0,0,0,.3)}
   body.m-kb .pop .vt,body.m-kb .pop .vtl,body.m-kb .pop .chk{display:none!important}
@@ -516,7 +522,7 @@ textarea{font:inherit;font-size:13px;width:100%;padding:5px 7px;border:1px solid
   <aside class="side" id="side">
     <div class="brand">
       <div class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 18V8l8 4v8M12 12l8-4v10"/><path d="M4 8l8-4 8 4"/></svg></div>
-      <div><h1>Feuille de pliage</h1><p>Bureau d'études · DUVERGT <span style="opacity:.55;font-size:10px">· v2026-12-17g</span></p></div>
+      <div><h1>Feuille de pliage</h1><p>Bureau d'études · DUVERGT <span style="opacity:.55;font-size:10px">· v2026-12-17h</span></p></div>
       <div class="brand-act"><button class="side-toggle tuto-btn" id="tutoBtn" title="Vidéo explicative (1 min)"></button><button class="side-toggle" id="sideToggle"></button></div>
     </div>
 
@@ -1250,7 +1256,7 @@ function keepTextsInside(svg){
 /* Put the zone buttons (Changer la forme / Supprimer / Enregistrer) in the corner of the drawing area that is free */
 function placeZoneTools(zi, svg){
   const tools = (document.querySelector(`.ztools [data-zshape="${zi}"]`) || {}).parentElement, save = document.querySelector(`.sheet .zsave[data-msave="${zi}"]`);
-  if (!tools || !svg || !svg.getBoundingClientRect().width) return;
+  if (!tools || !svg || !svg.getBoundingClientRect().width || !tools.offsetWidth) return;
   const bx = parseFloat(svg.style.left), by = parseFloat(svg.style.top), W = 101, H = ZH - RH, PX = 3.7795;
   const obs = [...svg.querySelectorAll("text,path,line,polyline,polygon,circle,ellipse")].filter(e => !e.matches(".hit,.hitv,.selseg"))
     .map(e => ({r: e.getBoundingClientRect(), w: e.tagName === "text" ? 8 : 1})).filter(o => o.r.width || o.r.height);
@@ -2463,7 +2469,7 @@ function closePop(){
 }
 /* Phone: zoom on the drawing being edited, so the dimensions stay readable */
 var MF = null, MF_T = 0;
-const APP_VER = "2026-12-17g";
+const APP_VER = "2026-12-17h";
 try { if (/^https?:$/.test(location.protocol) && /github\.io$/.test(location.hostname))
   fetch("version.json?t=" + Date.now(), {cache: "no-store"}).then(r => r.ok ? r.json() : null).then(j => {
     if (j && j.v && j.v !== APP_VER && sessionStorage.getItem("upd") !== j.v){ sessionStorage.setItem("upd", j.v); location.replace(location.pathname + "?v=" + encodeURIComponent(j.v)); }
@@ -2512,6 +2518,7 @@ function mUnfocus(){
   const m = MF; MF = null; document.body.classList.remove("m-focus", "m-field", "m-kb"); pop.style.removeProperty("--popTop");
   const sp = $("#sheets"); if (sp.style.paddingTop){ const d = parseFloat(sp.style.paddingTop) || 0; sp.style.paddingTop = ""; window.scrollBy(0, -d); }
   applyLayout(); window.scrollTo(0, window.scrollY); $("#sheets").scrollLeft = 0;
+  S.zones.forEach((z, i) => placeZoneTools(i, document.getElementById("zsvg" + i)));
   requestAnimationFrame(() => { const el = (m.el && document.contains(m.el)) ? m.el : document.getElementById("zsvg" + m.zi); if (el){ const r = el.getBoundingClientRect(); if (r.top < 0 || r.bottom > innerHeight - 80) window.scrollBy(0, r.top - (m.el ? innerHeight * 0.35 : 70)); } });
 }
 if (window.visualViewport){
@@ -2664,7 +2671,8 @@ pop.addEventListener("click", e => {
   if (a === "close") return closePop();
   if (a === "face"){
     let v = b.dataset.v; if (v === "flip") v = (z.face === "int") ? "ext" : "int";
-    z.face = v; updateZoneView(EDIT.zi); renderEditor(); renderSheets(); persist();
+    z.face = v; updateZoneView(EDIT.zi); renderEditor(); persist();
+    document.querySelectorAll(`.ztools [data-zface="${EDIT.zi}"]`).forEach(x => x.classList.toggle("off", v === "none"));
     toast(v === "none" ? "Symbole de face laquée retiré" : "Face laquée : " + (v === "ext" ? "extérieur" : "intérieur"));
     const zi = EDIT.zi; EDIT = null; pop.classList.remove("open"); return openFacePop(zi);
   }
