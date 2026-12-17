@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script>
+try { if (/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)){ const m = document.querySelector('meta[name="viewport"]'); if (m) m.content = "width=device-width, initial-scale=1, maximum-scale=1"; } } catch(e){}
 window.onerror=function(m,src,l,c){try{if(!l||/^Script error/i.test(m))return;var b=document.getElementById("jsWait");if(!b)return;b.style.cssText="display:block;background:#fee2e2;color:#991b1b;border:2px solid #dc2626;padding:10px;margin:8px;border-radius:8px;font:600 13px system-ui;white-space:pre-wrap;word-break:break-word";b.textContent="Erreur au démarrage (envoyez une capture de ce cadre) :\n"+m+"\nligne "+l+":"+c+"\n"+navigator.userAgent;}catch(e){}};
 </script>
 <title>Feuille de pliage</title>
@@ -440,7 +441,7 @@ textarea{font:inherit;font-size:13px;width:100%;padding:5px 7px;border:1px solid
   .sheet .tbox textarea::placeholder{color:transparent}
 }
 .mnav{display:none}
-@media (max-width:760px){
+@media (max-width:760px), (pointer:coarse) and (max-height:500px){
   .app{display:block;height:auto}
   .main{padding:10px 8px 96px!important;overflow:visible}
   .side{position:fixed!important;inset:0!important;width:auto!important;height:100%!important;z-index:70!important;border-radius:0!important;border:0!important;transform:translateX(-105%);transition:transform .25s ease;overflow:auto!important;box-shadow:none!important;padding-bottom:80px}
@@ -462,6 +463,11 @@ textarea{font:inherit;font-size:13px;width:100%;padding:5px 7px;border:1px solid
   body.m-focus .pop label{margin-top:4px}
   body.m-focus .pop .nav{flex-wrap:wrap}
   body.m-focus .sheets .sheet{transition:none}
+  body.m-focus .sheet .ztools,body.m-focus .sheet .zsave,body.m-focus .sheet .zadd{display:none!important}
+  .mdone{display:none}
+  body.m-field .mdone{display:block;position:fixed;right:10px;top:calc(var(--vvTop,0px) + 10px);z-index:90;background:#1c2430;color:#fff;border:0;border-radius:20px;padding:9px 16px;font:700 15px system-ui;box-shadow:0 6px 16px rgba(0,0,0,.3)}
+  body.m-kb .pop .vt,body.m-kb .pop .vtl,body.m-kb .pop .chk{display:none!important}
+  .pop input,.pop select{font-size:16px!important}
   .sheet svg .hit{stroke-width:9}
   .sheet svg .hitv{r:5px}
   .sheet svg text.ed{stroke:transparent;stroke-width:7px;pointer-events:visiblePainted}
@@ -501,7 +507,7 @@ textarea{font:inherit;font-size:13px;width:100%;padding:5px 7px;border:1px solid
   <aside class="side" id="side">
     <div class="brand">
       <div class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 18V8l8 4v8M12 12l8-4v10"/><path d="M4 8l8-4 8 4"/></svg></div>
-      <div><h1>Feuille de pliage</h1><p>Bureau d'études · DUVERGT <span style="opacity:.55;font-size:10px">· v2026-12-17c</span></p></div>
+      <div><h1>Feuille de pliage</h1><p>Bureau d'études · DUVERGT <span style="opacity:.55;font-size:10px">· v2026-12-17d</span></p></div>
       <div class="brand-act"><button class="side-toggle tuto-btn" id="tutoBtn" title="Vidéo explicative (1 min)"></button><button class="side-toggle" id="sideToggle"></button></div>
     </div>
 
@@ -1545,7 +1551,7 @@ $("#fillRow").onclick = () => {
 setTab(TAB);
 /* collapsible side panel: full panel, or a small fixed window at the top left */
 let SIDE_MIN = false; try { SIDE_MIN = LS.getItem(STORE_KEY + "-sidemin") === "1"; } catch(e){}
-const isMobile = () => matchMedia("(max-width: 760px)").matches;
+const isMobile = () => matchMedia("(max-width:760px), (pointer:coarse) and (max-height:500px)").matches;
 function applyLayout(){
   const m = isMobile();
   document.querySelector(".app").classList.toggle("min", SIDE_MIN && !m);
@@ -1555,7 +1561,7 @@ function applyLayout(){
 }
 addEventListener("resize", applyLayout);
 function setSideMin(v, init){
-  if (isMobile() && !init){ document.body.classList.toggle("m-side"); return; }
+  if (isMobile() && !init){ document.body.classList.toggle("m-side", !v); return; }
   SIDE_MIN = v; applyLayout();
   const b = $("#sideToggle"); b.innerHTML = ico(v ? "gear" : "collapse");
   b.title = v ? "Ouvrir les paramètres (panneau complet)" : "Réduire le panneau";
@@ -2328,7 +2334,7 @@ function openParamPop(zi, key, cx, cy){
       <button class="sm" data-pa="close" title="Fermer (Échap)">×</button></div>
     ${key === "S" ? `<label>Pente</label>${slopeSelect('data-pk="param"', (z.p||{}).S)}`
       : `<label>${isVar((z.p||{})[key]) ? "Valeur de dessin" : "Valeur (mm)"}</label><input type="text" inputmode="decimal" data-pk="param" value="${esc(isVar((z.p||{})[key]) ? (num((z.p||{})[key+"_d"]) || 100) : ((z.p||{})[key] ?? ""))}">
-         <label>Type de cote</label>${varToggle((z.p||{})[key])}`}`;
+         <label class="vtl">Type de cote</label>${varToggle((z.p||{})[key])}`}`;
   pop.classList.add("open");
   if (cx !== undefined){
     const w = 250, h = pop.offsetHeight || 120;
@@ -2340,7 +2346,7 @@ function openParamPop(zi, key, cx, cy){
   const f = pop.querySelector("input,select"); f.focus({preventScroll: true}); if (f.select) f.select();
   mFocus(zi);
 }
-const varToggle = v => `<div class="tog">${[["","Fixe (mm)"],["X","X"],["Y","Y"]].map(([m, l]) =>
+const varToggle = v => `<div class="tog vt">${[["","Fixe (mm)"],["X","X"],["Y","Y"]].map(([m, l]) =>
   `<button data-pa="var" data-v="${m}" class="${(isVar(v) ? varOf(v) : "") === m ? "on" : ""}">${l}</button>`).join("")}</div>`;
 function buildPop(){
   const z = S.zones[EDIT.zi], i = EDIT.i, s = z.segs[i], n = z.segs.length;
@@ -2350,7 +2356,7 @@ function buildPop(){
       <div><label>${isVar(s.l) ? "Valeur de dessin" : "Longueur (mm)"}</label><input type="text" inputmode="decimal" data-pk="l" value="${esc(isVar(s.l) ? drawVal(s) : s.l)}"></div>
       ${i > 0 ? `<div><label>Angle du pli (°)</label><input type="number" step="1" min="0" max="180" data-pk="a" value="${esc(s.a)}"></div>` : `<div><label>Départ (°)</label><input type="number" step="5" data-pk="h0" value="${esc(z.h0)}"></div>`}
     </div>
-    <label>Type de cote</label>${varToggle(s.l)}
+    <label class="vtl">Type de cote</label>${varToggle(s.l)}
     ${i > 0 ? `<label>Sens du pli</label><div class="tog">
       <button data-pa="s" data-v="1" class="${num(s.s) >= 0 ? "on" : ""}">↺ Gauche</button>
       <button data-pa="s" data-v="-1" class="${num(s.s) < 0 ? "on" : ""}">↻ Droite</button></div>` : ""}
@@ -2367,49 +2373,80 @@ function buildPop(){
 function closePop(){
   if (!EDIT) return;
   const zi = EDIT.zi; EDIT = null; pop.classList.remove("open"); updateZoneView(zi);
-  mUnfocus();
+  if (MF && MF.mode === "pop") mUnfocus();
 }
 /* Phone: zoom on the drawing being edited, so the dimensions stay readable */
 var MF = null, MF_T = 0;
-const APP_VER = "2026-12-17c";
+const APP_VER = "2026-12-17d";
 try { if (/^https?:$/.test(location.protocol) && /github\.io$/.test(location.hostname))
   fetch("version.json?t=" + Date.now(), {cache: "no-store"}).then(r => r.ok ? r.json() : null).then(j => {
     if (j && j.v && j.v !== APP_VER && sessionStorage.getItem("upd") !== j.v){ sessionStorage.setItem("upd", j.v); location.replace(location.pathname + "?v=" + encodeURIComponent(j.v)); }
   }).catch(() => {}); } catch(e){}
-function mFocus(zi){
+function vvp(){ return window.visualViewport || {width: innerWidth, height: innerHeight, offsetTop: 0, offsetLeft: 0}; }
+var MAXH = innerHeight; addEventListener("orientationchange", () => { MAXH = 0; setTimeout(() => { MAXH = innerHeight; }, 400); });
+function kbOpen(){ const vv = vvp(), a = document.activeElement; MAXH = Math.max(MAXH, (!a || !/INPUT|SELECT|TEXTAREA/.test(a.tagName)) ? innerHeight : 0);
+  return vv.height < MAXH * 0.75 && !!a && /INPUT|SELECT|TEXTAREA/.test(a.tagName); }
+function mFocus(zi, mode, el){
   if (!isMobile()) return;
-  MF = zi; document.body.classList.add("m-focus"); window.POP_T = Date.now();
+  MF = {zi, mode: mode || "pop", el: el || null};
+  document.body.classList.add("m-focus"); document.body.classList.toggle("m-field", MF.mode === "field"); window.POP_T = Date.now();
   requestAnimationFrame(() => requestAnimationFrame(mFit));
 }
 function mFit(){
-  if (MF === null || !pop.classList.contains("open")) return;
-  const svg = document.getElementById("zsvg" + MF); if (!svg) return;
-  const sh = $("#sheets"), vv = window.visualViewport || {width: innerWidth, height: innerHeight, offsetTop: 0, offsetLeft: 0};
-  placePopM();
-  const k0 = parseFloat(sh.style.getPropertyValue("--k")) || 1, r0 = svg.getBoundingClientRect();
-  const W = r0.width / k0, H = r0.height / k0, popH = pop.offsetHeight;
-  const k = Math.max(0.35, Math.min(2.4, (Math.min(vv.width, screen.width || vv.width) - 12) / W, (vv.height - popH - 28) / H));
+  if (!MF) return;
+  const sh = $("#sheets"), vv = vvp(), vw = Math.min(vv.width, screen.width || vv.width);
+  document.body.classList.toggle("m-kb", kbOpen());
+  const k0 = parseFloat(sh.style.getPropertyValue("--k")) || 1;
+  let tgt, topRes = 8, botRes = 8, fitH = true, cap = 2.4;
+  if (MF.mode === "pop"){ if (!pop.classList.contains("open")) return; placePopM(); tgt = document.getElementById("zsvg" + MF.zi); topRes = pop.offsetHeight + 18; }
+  else if (MF.mode === "free"){ tgt = document.getElementById("zsvg" + MF.zi); const fb = document.querySelector(".freebar.on"); botRes = (fb ? fb.offsetHeight : 90) + 22; }
+  else { const el = MF.el; if (!el || !document.contains(el)) return; tgt = el.closest("table") || el.closest(".lbl") || el; fitH = false; cap = 1.5; }
+  if (!tgt) return;
+  const r0 = tgt.getBoundingClientRect(), W = r0.width / k0, H = r0.height / k0;
+  let k = Math.min(cap, (vw - 12) / W); if (fitH) k = Math.min(k, (vv.height - topRes - botRes) / H); k = Math.max(0.35, k);
   sh.style.setProperty("--k", k.toFixed(4));
-  let r = svg.getBoundingClientRect();
-  const mx = (parseFloat(sh.style.getPropertyValue("--mx")) || 0) - (r.left - vv.offsetLeft - (vv.width - r.width) / 2);
-  sh.style.setProperty("--mx", Math.min(0, mx).toFixed(1) + "px");
-  r = svg.getBoundingClientRect();
+  let r = tgt.getBoundingClientRect();
+  let mx = (parseFloat(sh.style.getPropertyValue("--mx")) || 0) - (r.left - vv.offsetLeft - (vw - r.width) / 2);
+  mx = Math.max(Math.min(0, mx), Math.min(0, vw - 794 * k - 4));
+  sh.style.setProperty("--mx", mx.toFixed(1) + "px");
+  r = (MF.mode === "field" ? MF.el : tgt).getBoundingClientRect();
+  const want = MF.mode === "field" ? vv.height * 0.3 : MF.mode === "free" ? Math.max(8, (vv.height - botRes - r.height) / 2) : topRes;
   MF_T = Date.now();
-  window.scrollBy(0, r.top - vv.offsetTop - popH - 18);
-  placePopM();
+  window.scrollBy(0, r.top - vv.offsetTop - want);
+  if (MF.mode === "pop") placePopM();
 }
 function placePopM(){ const vv = window.visualViewport; pop.style.setProperty("--popTop", ((vv ? vv.offsetTop : 0) + 8) + "px"); }
 function mUnfocus(){
-  if (MF === null) return;
-  const zi = MF; MF = null; document.body.classList.remove("m-focus"); pop.style.removeProperty("--popTop");
+  if (!MF) return;
+  const m = MF; MF = null; document.body.classList.remove("m-focus", "m-field", "m-kb"); pop.style.removeProperty("--popTop");
   applyLayout(); window.scrollTo(0, window.scrollY);
-  requestAnimationFrame(() => { const el = document.getElementById("zsvg" + zi); if (el){ const r = el.getBoundingClientRect(); if (r.top < 0 || r.bottom > innerHeight - 80) window.scrollBy(0, r.top - 70); } });
+  requestAnimationFrame(() => { const el = (m.el && document.contains(m.el)) ? m.el : document.getElementById("zsvg" + m.zi); if (el){ const r = el.getBoundingClientRect(); if (r.top < 0 || r.bottom > innerHeight - 80) window.scrollBy(0, r.top - (m.el ? innerHeight * 0.35 : 70)); } });
 }
 if (window.visualViewport){
   let t = null;
-  visualViewport.addEventListener("resize", () => { if (MF === null) return; placePopM(); clearTimeout(t); t = setTimeout(mFit, 120); });
-  visualViewport.addEventListener("scroll", () => { if (MF !== null) placePopM(); });
+  visualViewport.addEventListener("resize", () => { if (!MF) return; if (MF.mode === "pop") placePopM(); clearTimeout(t); t = setTimeout(mFit, 120); });
+  visualViewport.addEventListener("scroll", () => { if (MF && MF.mode === "pop") placePopM(); document.body.style.setProperty("--vvTop", visualViewport.offsetTop + "px"); });
 }
+/* Phone: typing in a cell or field of the sheet zooms on it */
+const mDone = document.createElement("button"); mDone.className = "mdone"; mDone.textContent = "✓ Terminé"; document.body.appendChild(mDone);
+mDone.addEventListener("click", () => { const a = document.activeElement; if (a && a.blur) a.blur(); mUnfocus(); });
+document.addEventListener("pointerdown", e => {
+  if (!MF || MF.mode !== "field" || e.target === mDone) return;
+  if (e.target.closest && e.target.closest("input,textarea,select,button,label")) return;
+  const a = document.activeElement; if (a && a.blur) a.blur(); mUnfocus();
+}, true);
+document.addEventListener("focusin", e => {
+  const t = e.target;
+  if (!isMobile() || !t || !t.closest || !/INPUT|TEXTAREA|SELECT/.test(t.tagName) || !t.closest("#sheets") || t.closest("#pop")) return;
+  const key = (t.dataset.cell || t.dataset.zf || "").split(",")[0];
+  mFocus(key !== "" && !isNaN(+key) ? +key : null, "field", t);
+});
+document.addEventListener("focusout", () => setTimeout(() => {
+  if (!MF || MF.mode !== "field") return;
+  const a = document.activeElement;
+  if (a && a.closest && a.closest("#sheets") && /INPUT|TEXTAREA|SELECT/.test(a.tagName)) return;
+  mUnfocus();
+}, 220));
 function popChanged(){ renderEditor(); updateZoneView(EDIT.zi); updateLgOut(); renderList(); persist(); }
 
 let NOTE_PLACE = null, NOTE_DRAG = null, NOTE_JUST_DRAGGED = false;
@@ -2628,6 +2665,7 @@ function tourShow(i){
   if (i < 0 || i >= TOUR.length) return tourEnd();
   TI = i; const st = TOUR[i];
   try { st.before && st.before(); } catch(e){}
+  if (isMobile()){ try { const el = st.el && st.el(); document.body.classList.toggle("m-side", !!(el && el.closest && el.closest("#side"))); document.body.classList.remove("m-recap"); } catch(e){} }
   try { const el = st.el && st.el(); if (el && el !== pop){ el.scrollIntoView({block: "nearest"}); document.documentElement.scrollTop = 0; document.body.scrollTop = 0; } } catch(e){}
   tourBox.innerHTML = `<div class="tb-step">${i+1} / ${TOUR.length}</div><h4>${st.title}</h4><p>${st.text}</p>
     ${st.wait ? `<div class="tb-try">À vous : faites-le sur la feuille, la visite continue toute seule.</div>` : ""}
@@ -2700,10 +2738,12 @@ function startFree(zi){
   DRAW = {zi, pts: [], scale: 2, m: null, free: false, prev: JSON.stringify(z)};
   document.body.classList.add("drawing");
   scrollToZone(zi); updateZoneView(zi); renderFreeBar();
+  mFocus(zi, "free");
 }
 function endFree(apply){
   if (!DRAW) return;
   const d = DRAW, z = S.zones[d.zi]; DRAW = null; document.body.classList.remove("drawing"); renderFreeBar();
+  if (MF && MF.mode === "free") mUnfocus();
   if (apply && d.pts.length > 1){
     const R = d.pts.map(q => ({x: q.x*d.scale, y: -q.y*d.scale})), segs = []; let h0 = 0, ph = 0;
     for (let i = 1; i < R.length; i++){
