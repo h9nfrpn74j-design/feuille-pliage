@@ -4,12 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script>
-try { if (/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)){
-  /* iPhone: pinch-zoom stays available; the automatic zoom of Safari on a text field is blocked only while a field is being touched / typed in */
-  const vp = () => document.querySelector('meta[name="viewport"]'), FREE = "width=device-width, initial-scale=1", LOCK = FREE + ", maximum-scale=1";
-  let unl = null;
-  document.addEventListener("touchstart", e => { const t = e.target; if (t && t.closest && t.closest("input,textarea,select")){ clearTimeout(unl); const m = vp(); if (m) m.content = LOCK; } }, {capture: true, passive: true});
-  document.addEventListener("focusout", () => { clearTimeout(unl); unl = setTimeout(() => { const a = document.activeElement; if (a && /INPUT|TEXTAREA|SELECT/.test(a.tagName)) return; const m = vp(); if (m) m.content = FREE; }, 400); }, true);
+try { if (/iPhone|iPad|iPod|Android/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)){
+  /* no browser zoom: the tool zooms by itself (fiche pliage, saisie) */
+  const m = document.querySelector('meta[name="viewport"]'); if (m) m.content = "width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no";
+  ["gesturestart", "gesturechange"].forEach(t => document.addEventListener(t, e => e.preventDefault(), {passive: false}));
 } } catch(e){}
 window.onerror=function(m,src,l,c){try{if(!l||/^Script error/i.test(m))return;var b=document.getElementById("jsWait");if(!b)return;b.style.cssText="display:block;background:#fee2e2;color:#991b1b;border:2px solid #dc2626;padding:10px;margin:8px;border-radius:8px;font:600 13px system-ui;white-space:pre-wrap;word-break:break-word";b.textContent="Erreur au démarrage (envoyez une capture de ce cadre) :\n"+m+"\nligne "+l+":"+c+"\n"+navigator.userAgent;}catch(e){}};
 </script>
@@ -482,6 +480,25 @@ textarea{font:inherit;font-size:13px;width:100%;padding:5px 7px;border:1px solid
   body.m-focus .sheet svg .hit{stroke-width:6}
   body.m-focus .mnav,body.m-focus .fab{display:none!important}
   .sheets{overflow-x:clip}
+  body:not(.m-fiche):not(.m-focus) .sheet .zone{pointer-events:auto;z-index:5!important}
+  body:not(.m-fiche) .sheet .ztools,body:not(.m-fiche) .sheet .zsave{z-index:6}
+  .fichebar{display:none}
+  body.m-fiche .fichebar{display:flex;align-items:center;gap:10px;position:fixed;left:0;right:0;top:0;z-index:74;background:#1c2430;color:#fff;padding:calc(8px + env(safe-area-inset-top)) 10px 8px;font:600 14px system-ui;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+  body.m-fiche .fichebar button{background:#f5c400;color:#1c2430;border:0;border-radius:16px;padding:7px 12px;font:700 13px system-ui}
+  body.m-fiche .fichebar b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  body.m-fiche.m-focus .fichebar{display:none}
+  body.m-fiche .sheet:not(.fiche),body.m-fiche .addsheet,body.m-fiche .viewbar,body.m-fiche #viewtabs,body.m-fiche .viewtabs{display:none!important}
+  body.m-fiche .main,body.m-fiche .sheets{background:#fff}
+  body.m-fiche .main{padding-top:52px!important;padding-bottom:120vh!important}
+  body.m-fiche .sheet.fiche{box-shadow:none!important;background:transparent!important;overflow:visible!important;clip-path:none!important}
+  body.m-fiche .sheet.fiche > :not(.fz){visibility:hidden!important}
+  body.m-fiche:not(.m-fiche-land) .sheet.fiche .zr.fz{transform:translate(-103.2mm, 117mm)}
+  body.m-fiche:not(.m-fiche-land) .sheet.fiche .zh-rep.fz input{width:30mm!important}
+  body.m-fiche:not(.m-fiche-land) .sheet.fiche table.tb.fz td:first-child,body.m-fiche .sheet.fiche table.tb.fz th:first-child{border-left:0.35mm solid #000!important}
+  body.m-fiche:not(.m-fiche-land) .sheet.fiche .zh-tole.fz{transform:translateX(-25mm)}
+  body.m-fiche:not(.m-fiche-land) .sheet.fiche .zh-tole.fz input{width:24mm!important}
+  body.m-fiche:not(.m-fiche-land) .sheet.fiche .zh-ep.fz{transform:translateX(-76mm)}
+  body.m-fiche:not(.m-fiche-land) .sheet.fiche .zh-ep.fz input{width:10mm!important}
   .modal{padding:8px;align-items:flex-end}
   .mbox,.mbox.wide,.mbox.help,.mbox.tuto{width:100%;max-height:86vh;overflow:auto}
   .gallery.g6{grid-template-columns:repeat(3,1fr)}
@@ -522,7 +539,7 @@ textarea{font:inherit;font-size:13px;width:100%;padding:5px 7px;border:1px solid
   <aside class="side" id="side">
     <div class="brand">
       <div class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 18V8l8 4v8M12 12l8-4v10"/><path d="M4 8l8-4 8 4"/></svg></div>
-      <div><h1>Feuille de pliage</h1><p>Bureau d'études · DUVERGT <span style="opacity:.55;font-size:10px">· v2026-12-17h</span></p></div>
+      <div><h1>Feuille de pliage</h1><p>Bureau d'études · DUVERGT <span style="opacity:.55;font-size:10px">· v2026-12-17i</span></p></div>
       <div class="brand-act"><button class="side-toggle tuto-btn" id="tutoBtn" title="Vidéo explicative (1 min)"></button><button class="side-toggle" id="sideToggle"></button></div>
     </div>
 
@@ -1167,13 +1184,13 @@ function zoneHTML(zi, top, last){
   const z = S.zones[zi];
   const line = last ? "" : `<div class="hl" style="left:${FX}mm;top:${top+ZH}mm;width:${FW}mm"></div>`;
   const body = top + RH, TC = tableCols(z);
-  let h = line + `<div class="hl" style="left:${FX}mm;top:${body}mm;width:${FW}mm"></div>
-    <div class="lbl" style="left:6mm;top:${top+3}mm">REP : ${z ? `<input class="sin" id="zrep${zi}" data-zf="${zi},rep" value="${esc(z.rep)}" style="width:58mm">` : ""}</div>
-    <div class="lbl" style="left:73.5mm;top:${top+3.3}mm">TÔLE : ${z ? `<input class="sin" id="ztole${zi}" data-zf="${zi},tole" list="tolesSheet" value="${esc(z.tole)}" style="width:62mm">` : ""}</div>
-    <div class="lbl" style="left:161.7mm;top:${top+3}mm">EP : ${z ? `<input class="sin" id="zep${zi}" data-zf="${zi},ep" list="epsSheet" value="${esc(z.ep)}" style="width:28mm">` : ""}</div>
-    <div style="left:121.5mm;top:${body}mm;width:53.8mm;height:9.9mm;border:0.35mm solid #000;border-top:0"></div>
-    <div class="lbl" style="left:124.5mm;top:${body+3.1}mm">LG DEV : ${z ? `<input class="sin sin-b" id="zlg${zi}" data-zf="${zi},lgOverride" value="${esc(z.lgOverride ?? "")}" placeholder="${esc(lgText(z))}" title="Vide = calcul automatique. Tapez une valeur pour forcer la LG DEV." style="width:${Math.max(12, lgText(z).length*2.1)}mm">` : `<span style="position:static">≈ . . . </span>`} mm</div>
-    <table class="tb" style="position:absolute;left:106.7mm;top:${body+14.8}mm;width:99.8mm">
+  let h = line + `<div class="hl" data-zp="${zi}" style="left:${FX}mm;top:${body}mm;width:${FW}mm"></div>
+    <div class="lbl zh-rep" data-zp="${zi}" style="left:6mm;top:${top+3}mm">REP : ${z ? `<input class="sin" id="zrep${zi}" data-zf="${zi},rep" value="${esc(z.rep)}" style="width:58mm">` : ""}</div>
+    <div class="lbl zh-tole" data-zp="${zi}" style="left:73.5mm;top:${top+3.3}mm">TÔLE : ${z ? `<input class="sin" id="ztole${zi}" data-zf="${zi},tole" list="tolesSheet" value="${esc(z.tole)}" style="width:62mm">` : ""}</div>
+    <div class="lbl zh-ep" data-zp="${zi}" style="left:161.7mm;top:${top+3}mm">EP : ${z ? `<input class="sin" id="zep${zi}" data-zf="${zi},ep" list="epsSheet" value="${esc(z.ep)}" style="width:28mm">` : ""}</div>
+    <div class="zr" data-zp="${zi}" style="left:121.5mm;top:${body}mm;width:53.8mm;height:9.9mm;border:0.35mm solid #000;border-top:0"></div>
+    <div class="lbl zr" data-zp="${zi}" style="left:124.5mm;top:${body+3.1}mm">LG DEV : ${z ? `<input class="sin sin-b" id="zlg${zi}" data-zf="${zi},lgOverride" value="${esc(z.lgOverride ?? "")}" placeholder="${esc(lgText(z))}" title="Vide = calcul automatique. Tapez une valeur pour forcer la LG DEV." style="width:${Math.max(12, lgText(z).length*2.1)}mm">` : `<span style="position:static">≈ . . . </span>`} mm</div>
+    <table class="tb zr" data-zp="${zi}" style="position:absolute;left:106.7mm;top:${body+14.8}mm;width:99.8mm">
       <colgroup>${TC.w.map(w => `<col style="width:${w}mm">`).join("")}</colgroup>
       <tr style="height:10.2mm">${TC.h.map(t => `<th>${t}</th>`).join("")}</tr>`;
   for (let r=0;r<5;r++){
@@ -1185,18 +1202,18 @@ function zoneHTML(zi, top, last){
     h += `</tr>`;
   }
   h += `</table>
-    <div class="nota" style="left:106.7mm;top:${body+14.8+10.2+39.25}mm;width:99.8mm;height:16.4mm">
+    <div class="nota zr" data-zp="${zi}" style="left:106.7mm;top:${body+14.8+10.2+39.25}mm;width:99.8mm;height:16.4mm">
       NOTA: Angle non côtés = 90°<br>&nbsp;Face laquée : ${NOTA_SYMBOL}</div>`;
   if (z && z.showTxt === "1")
-    h += `<div class="tbox" style="left:106.7mm;top:${body+TXT_TOP}mm;width:99.8mm;height:${TXT_H}mm"><textarea data-ztxt="${zi}" placeholder="Texte…">${esc(z.txt)}</textarea></div>`;
+    h += `<div class="tbox zr" data-zp="${zi}" style="left:106.7mm;top:${body+TXT_TOP}mm;width:99.8mm;height:${TXT_H}mm"><textarea data-ztxt="${zi}" placeholder="Texte…">${esc(z.txt)}</textarea></div>`;
   if (z){
-    h += `<svg id="zsvg${zi}" style="left:${FX}mm;top:${body}mm;width:101mm;height:${ZH-RH}mm" viewBox="0 0 101 ${ZH-RH}"></svg>
-      <div class="ztools" style="left:${FX+2}mm;top:${body+2}mm">
+    h += `<svg id="zsvg${zi}" data-zp="${zi}" style="left:${FX}mm;top:${body}mm;width:101mm;height:${ZH-RH}mm" viewBox="0 0 101 ${ZH-RH}"></svg>
+      <div class="ztools" data-zp="${zi}" style="left:${FX+2}mm;top:${body+2}mm">
         <button data-zshape="${zi}" title="Changer la forme de ce pliage">${ico("forme")}<span>Changer la forme</span></button>
         ${kindOf(z) === "profil" ? `<button data-zface="${zi}" class="zt-face${z.face === "none" ? " off" : ""}" title="Sens de la face laquée (ou la retirer)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 15c3-5 7-5 10 0s6 4 8-1"/><path d="M17 9l4 5-6 1"/></svg><span>Face laquée</span></button>` : ""}
         <button data-zdel="${zi}" class="zt-del" title="Supprimer ce pliage">${ico("trash")}</button></div>
-      <button class="zsave" data-msave="${zi}" style="left:${FX+2.5}mm;top:${top+ZH-9.5}mm" title="Enregistrer ce pliage comme modèle">${ico("save")}<span>Enregistrer comme modèle</span></button>
-      <div class="zone${zi===S.sel?" on":""}" data-zone="${zi}" style="left:${FX}mm;top:${top}mm;width:${FW}mm;height:${ZH}mm;z-index:0"><div class="zsel"></div></div>`;
+      <button class="zsave" data-zp="${zi}" data-msave="${zi}" style="left:${FX+2.5}mm;top:${top+ZH-9.5}mm" title="Enregistrer ce pliage comme modèle">${ico("save")}<span>Enregistrer comme modèle</span></button>
+      <div class="zone${zi===S.sel?" on":""}" data-zp="${zi}" data-zone="${zi}" style="left:${FX}mm;top:${top}mm;width:${FW}mm;height:${ZH}mm;z-index:0"><div class="zsel"></div></div>`;
   } else {
     h += `<button class="zadd" data-addzone style="left:${FX+8}mm;top:${top+RH+18}mm;width:86mm;height:${ZH-RH-36}mm" title="Ajouter un pliage à cet emplacement">
       <b>+</b><span>Ajouter un pliage</span><small>Choisissez ensuite un modèle</small></button>`;
@@ -1235,6 +1252,7 @@ function renderSheets(){
   $("#sheets").innerHTML = h + SHEET_LISTS;
   if (typeof applyLayout === "function") applyLayout();
   S.zones.forEach((z,i) => updateZoneView(i));
+  if (typeof FICHE !== "undefined" && FICHE !== null){ if (!S.zones[FICHE] || !isMobile()){ FICHE = null; document.body.classList.remove("m-fiche"); applyLayout(); } else if (ficheMark() && !MF) ficheFit(); }
 }
 /* A dimension text that would stick out of the drawing frame is nudged back inside (screen and PDF alike) */
 function keepTextsInside(svg){
@@ -1622,9 +1640,9 @@ function applyLayout(){
   document.querySelector(".app").classList.toggle("min", SIDE_MIN && !m);
   document.body.classList.toggle("mobile", m);
   if (!m) document.body.classList.remove("m-side", "m-recap");
-  const sh = $("#sheets"); if (sh && !(m && typeof MF !== "undefined" && MF !== null)){ sh.style.zoom = ""; sh.style.setProperty("--k", m ? Math.min(1, (Math.min(innerWidth, screen.width || innerWidth) - 16) / 794).toFixed(4) : "1"); sh.style.setProperty("--mx", "0px"); }
+  const sh = $("#sheets"); if (sh && !(m && typeof MF !== "undefined" && MF !== null) && !(m && typeof FICHE !== "undefined" && FICHE !== null)){ sh.style.zoom = ""; sh.style.setProperty("--k", m ? Math.min(1, (Math.min(innerWidth, screen.width || innerWidth) - 16) / 794).toFixed(4) : "1"); sh.style.setProperty("--mx", "0px"); }
 }
-addEventListener("resize", applyLayout);
+addEventListener("resize", () => { applyLayout(); if (typeof FICHE !== "undefined" && FICHE !== null && !MF) setTimeout(ficheFit, 120); });
 function setSideMin(v, init){
   if (isMobile() && !init){ document.body.classList.toggle("m-side", !v); return; }
   SIDE_MIN = v; applyLayout();
@@ -2221,6 +2239,7 @@ function renderExped(){
 var VIEW = "sheets";
 const VIEW_LABEL = {sheets:"Télécharger les feuilles (PDF)", debit:"Télécharger le débit (PDF)", exped:"Télécharger la liste (PDF)"};
 function setView(v){
+  if (typeof FICHE !== "undefined" && FICHE !== null && v !== "sheets") exitFiche();
   VIEW = v;
   document.querySelectorAll("#viewtabs [data-view]").forEach(b => b.classList.toggle("on", b.dataset.view === v));
   $("#sheets").style.display = v === "sheets" ? "" : "none";
@@ -2469,7 +2488,7 @@ function closePop(){
 }
 /* Phone: zoom on the drawing being edited, so the dimensions stay readable */
 var MF = null, MF_T = 0;
-const APP_VER = "2026-12-17h";
+const APP_VER = "2026-12-17i";
 try { if (/^https?:$/.test(location.protocol) && /github\.io$/.test(location.hostname))
   fetch("version.json?t=" + Date.now(), {cache: "no-store"}).then(r => r.ok ? r.json() : null).then(j => {
     if (j && j.v && j.v !== APP_VER && sessionStorage.getItem("upd") !== j.v){ sessionStorage.setItem("upd", j.v); location.replace(location.pathname + "?v=" + encodeURIComponent(j.v)); }
@@ -2517,6 +2536,7 @@ function mUnfocus(){
   if (!MF) return;
   const m = MF; MF = null; document.body.classList.remove("m-focus", "m-field", "m-kb"); pop.style.removeProperty("--popTop");
   const sp = $("#sheets"); if (sp.style.paddingTop){ const d = parseFloat(sp.style.paddingTop) || 0; sp.style.paddingTop = ""; window.scrollBy(0, -d); }
+  if (FICHE !== null){ const sp2 = $("#sheets"); sp2.scrollLeft = 0; ficheFit(m.el || document.getElementById("zsvg" + m.zi)); S.zones.forEach((z, i) => placeZoneTools(i, document.getElementById("zsvg" + i))); return; }
   applyLayout(); window.scrollTo(0, window.scrollY); $("#sheets").scrollLeft = 0;
   S.zones.forEach((z, i) => placeZoneTools(i, document.getElementById("zsvg" + i)));
   requestAnimationFrame(() => { const el = (m.el && document.contains(m.el)) ? m.el : document.getElementById("zsvg" + m.zi); if (el){ const r = el.getBoundingClientRect(); if (r.top < 0 || r.bottom > innerHeight - 80) window.scrollBy(0, r.top - (m.el ? innerHeight * 0.35 : 70)); } });
@@ -2533,6 +2553,53 @@ if (window.visualViewport){
   });
   visualViewport.addEventListener("scroll", () => { if (MF && MF.mode === "pop") placePopM(); document.body.style.setProperty("--vvTop", visualViewport.offsetTop + "px"); });
 }
+/* Phone: "fiche pliage" — first tap on a pliage shows it alone, drawing on top and its table underneath, both large */
+var FICHE = null;
+const ficheBar = document.createElement("div"); ficheBar.className = "fichebar";
+ficheBar.innerHTML = `<button data-fx="back">← Toutes les feuilles</button><b></b>`; document.body.appendChild(ficheBar);
+ficheBar.addEventListener("click", e => { if (e.target.closest("[data-fx]")) exitFiche(); });
+function ficheMark(){
+  document.querySelectorAll(".sheet.fiche").forEach(x => x.classList.remove("fiche"));
+  document.querySelectorAll(".sheet .fz").forEach(x => x.classList.remove("fz"));
+  if (FICHE === null) return false;
+  const svg = document.getElementById("zsvg" + FICHE); if (!svg) return false;
+  svg.closest(".sheet").classList.add("fiche");
+  document.querySelectorAll(`.sheet [data-zp="${FICHE}"]`).forEach(x => x.classList.add("fz"));
+  const z = S.zones[FICHE]; ficheBar.querySelector("b").textContent = (z.rep || z.preset || "Pliage") + "  ·  " + (FICHE + 1) + " / " + S.zones.length;
+  return true;
+}
+function ficheFit(keepEl){
+  if (FICHE === null) return;
+  const sh = $("#sheets"), svg = document.getElementById("zsvg" + FICHE); if (!svg) return;
+  const land = innerWidth > innerHeight; document.body.classList.toggle("m-fiche-land", land);
+  const vw = land ? innerWidth : Math.min(innerWidth, screen.width || innerWidth), k = (vw - 10) / ((land ? 204 : 103.5) * 3.7795);
+  sh.style.setProperty("--k", k.toFixed(4)); sh.style.setProperty("--mx", "0px");
+  const r = svg.getBoundingClientRect();
+  sh.style.setProperty("--mx", (5 - r.left).toFixed(1) + "px");
+  requestAnimationFrame(() => {
+    if (keepEl && document.contains(keepEl)){ const q = keepEl.getBoundingClientRect(); if (q.top < 60 || q.bottom > innerHeight - 90) window.scrollBy(0, q.top - innerHeight * 0.4); return; }
+    const top = document.querySelector(`.sheet.fiche .zh-rep[data-zp="${FICHE}"]`) || svg;
+    window.scrollBy(0, top.getBoundingClientRect().top - 58);
+  });
+}
+function openFiche(zi){
+  if (!isMobile() || !S.zones[zi]) return;
+  if (zi !== S.sel) select(zi);
+  FICHE = zi; document.body.classList.add("m-fiche");
+  if (!ficheMark()){ FICHE = null; document.body.classList.remove("m-fiche"); return; }
+  ficheFit();
+}
+function exitFiche(){
+  if (FICHE === null) return;
+  const zi = FICHE; if (typeof closePop === "function" && EDIT) closePop();
+  FICHE = null; document.body.classList.remove("m-fiche", "m-fiche-land"); ficheMark(); applyLayout();
+  requestAnimationFrame(() => { const el = document.getElementById("zsvg" + zi); if (el){ const sht = el.closest(".sheet"); window.scrollBy(0, el.getBoundingClientRect().top - (zi % 2 ? 140 : 90)); } });
+}
+$("#sheets").addEventListener("click", e => {
+  if (!isMobile() || FICHE !== null || MF) return;
+  const zd = e.target.closest(".zone[data-zone]"); if (!zd) return;
+  e.stopPropagation(); e.preventDefault(); openFiche(+zd.dataset.zone);
+}, true);
 /* Phone: typing in a cell or field of the sheet zooms on it */
 const mDone = document.createElement("button"); mDone.className = "mdone"; mDone.textContent = "✓ Terminé"; document.body.appendChild(mDone);
 mDone.addEventListener("click", () => { const a = document.activeElement; if (a && a.blur) a.blur(); mUnfocus(); });
@@ -2770,7 +2837,7 @@ let TI = -1, TWAIT = null;
 const tourMask = document.createElement("div"); tourMask.className = "tour-spot"; document.body.appendChild(tourMask);
 const tourBox = document.createElement("div"); tourBox.className = "tour-box"; document.body.appendChild(tourBox);
 const TOUR_M = {
-  "Le dessin est interactif": {text: "Touchez une <b>cote</b> ou un trait du dessin : il s'agrandit pour la saisie. Essayez maintenant, la visite continue toute seule."},
+  "Le dessin est interactif": {text: "Touchez un pliage : il s'ouvre en grand, dessin en haut et tableau en dessous. Touchez ensuite une <b>cote</b> pour la modifier. Essayez maintenant, la visite continue toute seule."},
   "Modifier une cote": {text: "Tapez la valeur, puis ▶ pour le segment suivant. « Fixe / X / Y » transforme la cote en variable, renseignée ligne par ligne dans le tableau. Le × revient à la feuille entière."},
   "Le tableau": {text: "Touchez une case : la feuille zoome sur le tableau. Les flèches du clavier passent d'une case à l'autre, <b>✓ Terminé</b> revient à la feuille."},
   "Ajouter un pliage": {text: "Le bouton rouge <b>+</b> en bas de l'écran ouvre le choix du modèle : profils pliés, croquis 3D ou vos propres modèles.", el: () => document.querySelector('.mnav [data-m="add"]')},
@@ -2807,6 +2874,7 @@ function tourShow(i){
   if (i < 0 || i >= TOUR.length) return tourEnd();
   TI = i; const st = tStep(i);
   try { st.before && st.before(); } catch(e){}
+  if (isMobile() && typeof FICHE !== "undefined" && FICHE !== null && st.title !== "Modifier une cote") exitFiche();
   if (isMobile()){ try { const el = st.el && st.el(); document.body.classList.toggle("m-side", !!(el && el.closest && el.closest("#side"))); document.body.classList.remove("m-recap"); } catch(e){} }
   try { const el = st.el && st.el(); if (el && el !== pop && !el.closest(".mnav")){ if (isMobile()) el.scrollIntoView({block: "center"}); else { el.scrollIntoView({block: "nearest"}); document.documentElement.scrollTop = 0; document.body.scrollTop = 0; } } } catch(e){}
   tourBox.innerHTML = `<div class="tb-step">${i+1} / ${TOUR.length}</div><h4>${st.title}</h4><p>${st.text}</p>
