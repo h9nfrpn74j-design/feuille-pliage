@@ -463,13 +463,15 @@ textarea{font:inherit;font-size:13px;width:100%;padding:5px 7px;border:1px solid
   body.m-focus .pop label{margin-top:4px}
   body.m-focus .pop .nav{flex-wrap:wrap}
   body.m-focus .sheets .sheet{transition:none}
+  body.m-focus .main{padding-bottom:100vh!important}
+  body.m-field .sheets{overflow-x:auto;-webkit-overflow-scrolling:touch}
   body.m-focus .sheet .ztools,body.m-focus .sheet .zsave,body.m-focus .sheet .zadd{display:none!important}
   .mdone{display:none}
   body.m-field .mdone{display:block;position:fixed;right:10px;top:calc(var(--vvTop,0px) + 10px);z-index:90;background:#1c2430;color:#fff;border:0;border-radius:20px;padding:9px 16px;font:700 15px system-ui;box-shadow:0 6px 16px rgba(0,0,0,.3)}
   body.m-kb .pop .vt,body.m-kb .pop .vtl,body.m-kb .pop .chk{display:none!important}
   .pop input,.pop select{font-size:16px!important}
   .sheet svg .hit{stroke-width:9}
-  .sheet svg .hitv{r:5px}
+  .sheet svg .hitv{r:3.6px}
   .sheet svg text.ed{stroke:transparent;stroke-width:7px;pointer-events:visiblePainted}
   body.m-focus .sheet svg .hit{stroke-width:6}
   body.m-focus .mnav,body.m-focus .fab{display:none!important}
@@ -485,7 +487,7 @@ textarea{font:inherit;font-size:13px;width:100%;padding:5px 7px;border:1px solid
   .kpi b{font-size:21px}
   .freebar{top:auto;bottom:84px;left:8px;right:8px;transform:none;max-width:none}
   .freebar .fb-h{display:none}
-  .toast{bottom:84px;max-width:calc(100vw - 24px)}
+  .toast{bottom:84px;max-width:calc(100vw - 24px);z-index:95!important}
   .tour-box{max-width:calc(100vw - 16px)}
   .recap{display:none!important}
   body.m-recap .recap{display:flex!important;position:fixed;left:8px;right:8px;top:auto;bottom:80px;width:auto!important;max-height:62vh;opacity:1!important;filter:none!important;transform:none!important;z-index:65}
@@ -498,6 +500,10 @@ textarea{font:inherit;font-size:13px;width:100%;padding:5px 7px;border:1px solid
   .mnav .plus b{font-size:30px;font-weight:300;line-height:1}
   body.m-side .mnav [data-m="side"],body.m-recap .mnav [data-m="recap"]{color:#f5c400}
 }
+#expedBody tr[data-ship]{cursor:pointer}
+#expedBody .box.on{background:#16a34a;border-color:#16a34a;position:relative}
+#expedBody .box.on::after{content:"✓";color:#fff;font:700 12px/1 system-ui;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}
+#expedBody tr.shipped td{color:#16a34a}
 </style>
 </head>
 <body>
@@ -507,7 +513,7 @@ textarea{font:inherit;font-size:13px;width:100%;padding:5px 7px;border:1px solid
   <aside class="side" id="side">
     <div class="brand">
       <div class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 18V8l8 4v8M12 12l8-4v10"/><path d="M4 8l8-4 8 4"/></svg></div>
-      <div><h1>Feuille de pliage</h1><p>Bureau d'études · DUVERGT <span style="opacity:.55;font-size:10px">· v2026-12-17e</span></p></div>
+      <div><h1>Feuille de pliage</h1><p>Bureau d'études · DUVERGT <span style="opacity:.55;font-size:10px">· v2026-12-17f</span></p></div>
       <div class="brand-act"><button class="side-toggle tuto-btn" id="tutoBtn" title="Vidéo explicative (1 min)"></button><button class="side-toggle" id="sideToggle"></button></div>
     </div>
 
@@ -1218,10 +1224,57 @@ function renderSheets(){
   if (typeof applyLayout === "function") applyLayout();
   S.zones.forEach((z,i) => updateZoneView(i));
 }
+/* A dimension text that would stick out of the drawing frame is nudged back inside (screen and PDF alike) */
+function keepTextsInside(svg){
+  const S0 = svg.getBoundingClientRect(); if (!S0.width) return;
+  const k = S0.width / 101, m = 0.6 * k;
+  svg.querySelectorAll("text").forEach(t => {
+    if (t.closest("[data-note]")) return;
+    const r = t.getBoundingClientRect(); if (!r.width) return;
+    let dx = 0, dy = 0;
+    if (r.left < S0.left + m) dx = (S0.left + m - r.left) / k; else if (r.right > S0.right - m) dx = -(r.right - S0.right + m) / k;
+    if (r.top < S0.top + m) dy = (S0.top + m - r.top) / k; else if (r.bottom > S0.bottom - m) dy = -(r.bottom - S0.bottom + m) / k;
+    if (!dx && !dy) return;
+    const x = parseFloat(t.getAttribute("x")) || 0, y = parseFloat(t.getAttribute("y")) || 0;
+    t.setAttribute("x", (x + dx).toFixed(2)); t.setAttribute("y", (y + dy).toFixed(2));
+    const tr = t.getAttribute("transform");
+    if (tr) t.setAttribute("transform", tr.replace(/rotate\(\s*(-?[\d.]+)[\s,]+(-?[\d.]+)[\s,]+(-?[\d.]+)\s*\)/, (_, a, cx, cy) => `rotate(${a} ${(+cx + dx).toFixed(2)} ${(+cy + dy).toFixed(2)})`));
+  });
+}
+/* Put the zone buttons (Changer la forme / Supprimer / Enregistrer) in the corner of the drawing area that is free */
+function placeZoneTools(zi, svg){
+  const tools = (document.querySelector(`.ztools [data-zshape="${zi}"]`) || {}).parentElement, save = document.querySelector(`.sheet .zsave[data-msave="${zi}"]`);
+  if (!tools || !svg || !svg.getBoundingClientRect().width) return;
+  const bx = parseFloat(svg.style.left), by = parseFloat(svg.style.top), W = 101, H = ZH - RH, PX = 3.7795;
+  const obs = [...svg.querySelectorAll("text,path,line,polyline,polygon,circle,ellipse")].filter(e => !e.matches(".hit,.hitv,.selseg"))
+    .map(e => ({r: e.getBoundingClientRect(), w: e.tagName === "text" ? 8 : 1})).filter(o => o.r.width || o.r.height);
+  const hit = (a, list) => list.reduce((s, o) => { const ix = Math.min(a.right, o.r.right) - Math.max(a.left, o.r.left), iy = Math.min(a.bottom, o.r.bottom) - Math.max(a.top, o.r.top); return s + (ix > 0 && iy > 0 ? Math.max(ix, 2) * Math.max(iy, 2) * o.w : 0); }, 0);
+  const put = (el, list) => {
+    if (!el) return null;
+    const w = el.offsetWidth / PX, h = el.offsetHeight / PX, m = 1.5;
+    let best = null;
+    for (const [x, y] of [[m, m], [m, H - h - m], [W - w - m, m], [W - w - m, H - h - m]]){
+      el.style.left = (bx + x) + "mm"; el.style.top = (by + y) + "mm";
+      const sc = hit(el.getBoundingClientRect(), list);
+      if (!best || sc < best.sc - 0.5) best = {x, y, sc};
+      if (sc === 0) break;
+    }
+    el.style.left = (bx + best.x) + "mm"; el.style.top = (by + best.y) + "mm";
+    return {r: el.getBoundingClientRect(), w: 50};
+  };
+  const t = put(tools, obs);
+  put(save, t ? obs.concat([t]) : obs);
+}
 function updateZoneView(i){
   const z = S.zones[i]; if (!z) return;
   const svg = document.getElementById("zsvg"+i);
-  if (svg) svg.innerHTML = (typeof DRAW !== "undefined" && DRAW && DRAW.zi === i) ? drawFree(z, 101, ZH-RH) : kindOf(z) === "profil" ? drawProfile(z, 101, ZH-RH, i) : draw3D(z, 101, ZH-RH, i);
+  if (svg){ svg.innerHTML = (typeof DRAW !== "undefined" && DRAW && DRAW.zi === i) ? drawFree(z, 101, ZH-RH) : kindOf(z) === "profil" ? drawProfile(z, 101, ZH-RH, i) : draw3D(z, 101, ZH-RH, i);
+    /* dimension texts above the wide tap zones, so tapping a number always opens that number */
+    svg.querySelectorAll("text[data-pseg],text[data-param],g[data-param]").forEach(t => t.parentNode.appendChild(t));
+    /* segment tap lines above the vertex circles: a short segment stays reachable */
+    const h1 = svg.querySelector(".hit"); if (h1) svg.querySelectorAll(".hitv").forEach(c => h1.parentNode.insertBefore(c, h1));
+    keepTextsInside(svg);
+    placeZoneTools(i, svg); }
   const set = (id, v) => { const el = document.getElementById(id); if (!el) return; if (el.tagName === "INPUT"){ if (el !== document.activeElement) el.value = v ?? ""; } else el.textContent = v; };
   set("zrep"+i, z.rep); set("ztole"+i, z.tole); set("zep"+i, z.ep); set("zlg"+i, z.lgOverride ?? "");
   const lg = document.getElementById("zlg"+i); if (lg){ lg.placeholder = lgText(z); lg.style.width = Math.max(12, Math.max(String(z.lgOverride ?? "").length, lgText(z).length)*2.1) + "mm"; }
@@ -2135,13 +2188,19 @@ function expedRows(){
   });
   return out;
 }
+document.addEventListener("click", e => {
+  const tr = e.target.closest && e.target.closest("#expedBody tr[data-ship]"); if (!tr) return;
+  const k = tr.dataset.ship; S.doc.shipped = S.doc.shipped || {};
+  if (S.doc.shipped[k]) delete S.doc.shipped[k]; else S.doc.shipped[k] = 1;
+  tr.classList.toggle("shipped", !!S.doc.shipped[k]); tr.querySelector(".box").classList.toggle("on", !!S.doc.shipped[k]); persist();
+});
 function renderExped(){
   const rows = expedRows(), nb = rows.reduce((a,r) => a + r.nb, 0), ml = rows.reduce((a,r) => a + r.nb*r.L, 0)/1000;
   let h = `<div class="kpis three"><div class="kpi red"><small>Lignes</small><b>${rows.length}</b><span>repères</span></div>
     <div class="kpi"><small>Pièces</small><b>${nb}</b><span>à expédier</span></div>
     <div class="kpi"><small>Longueur totale</small><b>${fmt1(ml)}</b><span>ml</span></div></div>
     <table class="vt ex"><thead><tr><th class="c">✓</th><th>Repère</th><th>Nom</th><th>Profil</th><th>Finition</th><th>Ép.</th><th class="r">Qté</th><th class="r">Longueur</th><th class="r">LG DEV</th></tr></thead><tbody>` +
-    rows.map(r => `<tr><td class="c"><span class="box"></span></td><td><b>${esc(r.rep || "—")}</b>${r.x || r.y ? `<br><small>${r.x ? "X " + esc(r.x) : ""}${r.x && r.y ? " · " : ""}${r.y ? "Y " + esc(r.y) : ""}</small>` : ""}</td><td>${esc(r.name || "—")}</td>
+    rows.map((r, ri) => `<tr data-ship="${ri}" class="${(S.doc.shipped || {})[ri] ? "shipped" : ""}"><td class="c"><span class="box${(S.doc.shipped || {})[ri] ? " on" : ""}"></span></td><td><b>${esc(r.rep || "—")}</b>${r.x || r.y ? `<br><small>${r.x ? "X " + esc(r.x) : ""}${r.x && r.y ? " · " : ""}${r.y ? "Y " + esc(r.y) : ""}</small>` : ""}</td><td>${esc(r.name || "—")}</td>
       <td><div class="pf">${thumbSVG(r.z)}<span>${esc(r.model)}</span></div></td><td>${esc(r.fin)}</td><td>${esc(r.ep || "—")}</td>
       <td class="r">${r.nb || "—"}</td><td class="r">${r.L ? r.L + " mm" : "—"}</td><td class="r">${r.D > 0 ? r.D + " mm" : (r.Dtxt !== "—" ? r.Dtxt + " mm" : "—")}</td></tr>`).join("") +
     `</tbody><tfoot><tr><td colspan="6">Total</td><td class="r">${nb}</td><td class="r">${fmt1(ml)} ml</td><td></td></tr></tfoot></table>`;
@@ -2311,7 +2370,7 @@ const pop = $("#pop");
 function openPop(zi, i, focus, cx, cy){
   if (zi !== S.sel) select(zi);
   const prev = EDIT && EDIT.zi;
-  EDIT = {zi, i, focus};
+  EDIT = {zi, i, focus}; window.POP_T = Date.now();
   if (prev !== undefined && prev !== zi) updateZoneView(prev);
   updateZoneView(zi);
   buildPop();
@@ -2328,7 +2387,7 @@ function openPop(zi, i, focus, cx, cy){
 }
 function openParamPop(zi, key, cx, cy){
   if (zi !== S.sel) select(zi);
-  EDIT = {zi, param:key};
+  EDIT = {zi, param:key}; window.POP_T = Date.now();
   const z = S.zones[zi];
   pop.innerHTML = `<div class="ph">${esc(paramLabel(z, key))} <span>· ${esc(KINDS[kindOf(z)].name)}</span>
       <button class="sm" data-pa="close" title="Fermer (Échap)">×</button></div>
@@ -2377,7 +2436,7 @@ function closePop(){
 }
 /* Phone: zoom on the drawing being edited, so the dimensions stay readable */
 var MF = null, MF_T = 0;
-const APP_VER = "2026-12-17e";
+const APP_VER = "2026-12-17f";
 try { if (/^https?:$/.test(location.protocol) && /github\.io$/.test(location.hostname))
   fetch("version.json?t=" + Date.now(), {cache: "no-store"}).then(r => r.ok ? r.json() : null).then(j => {
     if (j && j.v && j.v !== APP_VER && sessionStorage.getItem("upd") !== j.v){ sessionStorage.setItem("upd", j.v); location.replace(location.pathname + "?v=" + encodeURIComponent(j.v)); }
@@ -2405,6 +2464,7 @@ function mFit(){
   const r0 = tgt.getBoundingClientRect(), W = r0.width / k0, H = r0.height / k0;
   let k = Math.min(cap, (vw - 12) / W); if (fitH) k = Math.min(k, (vv.height - topRes - botRes) / H); k = Math.max(0.35, k);
   sh.style.setProperty("--k", k.toFixed(4));
+  if (MF.mode === "field"){ sh.style.setProperty("--mx", "0px"); MF_T = Date.now(); try { MF.el.scrollIntoView({block: "center", inline: "center"}); } catch(e){} return; }
   let r = tgt.getBoundingClientRect();
   let mx = (parseFloat(sh.style.getPropertyValue("--mx")) || 0) - (r.left - vv.offsetLeft - (vw - r.width) / 2);
   mx = Math.max(Math.min(0, mx), Math.min(0, vw - 794 * k - 4));
@@ -2413,6 +2473,9 @@ function mFit(){
   r = tgt.getBoundingClientRect();
   const want = MF.mode === "field" ? vv.height * 0.3 : MF.mode === "free" ? Math.max(8, (vv.height - botRes - r.height) / 2) : topRes;
   MF_T = Date.now();
+  const pad = $("#sheets"); let pt = parseFloat(pad.style.paddingTop) || 0;
+  const need = want - (r.top - vv.offsetTop) - window.scrollY;      /* would need to scroll above the top of the page */
+  if (need > 0){ pt += need; pad.style.paddingTop = pt + "px"; r = tgt.getBoundingClientRect(); }
   window.scrollBy(0, r.top - vv.offsetTop - want);
   if (MF.mode === "pop") placePopM();
 }
@@ -2420,7 +2483,8 @@ function placePopM(){ const vv = window.visualViewport; pop.style.setProperty("-
 function mUnfocus(){
   if (!MF) return;
   const m = MF; MF = null; document.body.classList.remove("m-focus", "m-field", "m-kb"); pop.style.removeProperty("--popTop");
-  applyLayout(); window.scrollTo(0, window.scrollY);
+  const sp = $("#sheets"); if (sp.style.paddingTop){ const d = parseFloat(sp.style.paddingTop) || 0; sp.style.paddingTop = ""; window.scrollBy(0, -d); }
+  applyLayout(); window.scrollTo(0, window.scrollY); $("#sheets").scrollLeft = 0;
   requestAnimationFrame(() => { const el = (m.el && document.contains(m.el)) ? m.el : document.getElementById("zsvg" + m.zi); if (el){ const r = el.getBoundingClientRect(); if (r.top < 0 || r.bottom > innerHeight - 80) window.scrollBy(0, r.top - (m.el ? innerHeight * 0.35 : 70)); } });
 }
 if (window.visualViewport){
@@ -2539,7 +2603,20 @@ $("#sheets").addEventListener("click", e => {
   const t = e.target.closest("[data-pseg]");
   if (!t) return;
   e.stopPropagation();
-  openPop(+t.dataset.zi, +t.dataset.pseg, t.dataset.f, e.clientX, e.clientY);
+  let seg = +t.dataset.pseg, f = t.dataset.f;
+  /* tap on the drawing (not on a number): choose by geometry — near a fold → its angle, otherwise the closest segment */
+  if (t.matches(".hit,.hitv")){
+    const zi = +t.dataset.zi, svg = t.ownerSVGElement, L = (LAST[zi] || {}).segs || [];
+    if (svg && L.length){
+      const P = svgPoint(svg, e.clientX, e.clientY), thr = isMobile() ? 3.4 : 2.2;
+      let best = null;
+      L.forEach(q => { const dx = q.b.x-q.a.x, dy = q.b.y-q.a.y, l2 = dx*dx+dy*dy || 1, u = Math.max(0, Math.min(1, ((P.x-q.a.x)*dx + (P.y-q.a.y)*dy)/l2));
+        const d = Math.hypot(P.x-q.a.x-u*dx, P.y-q.a.y-u*dy); if (!best || d < best.d) best = {d, i: q.i}; });
+      const v = L.filter(q => q.i > 0).map(q => ({i: q.i, d: Math.hypot(P.x-q.a.x, P.y-q.a.y)})).sort((a, b) => a.d - b.d)[0];
+      if (v && v.d < thr && v.d <= best.d + thr){ seg = v.i; f = "a"; } else if (best){ seg = best.i; f = "l"; }
+    }
+  }
+  openPop(+t.dataset.zi, seg, f, e.clientX, e.clientY);
 });
 pop.addEventListener("input", e => {
   const k = e.target.dataset.pk; if (!k || !EDIT) return;
@@ -2649,9 +2726,22 @@ const TOUR = [
 let TI = -1, TWAIT = null;
 const tourMask = document.createElement("div"); tourMask.className = "tour-spot"; document.body.appendChild(tourMask);
 const tourBox = document.createElement("div"); tourBox.className = "tour-box"; document.body.appendChild(tourBox);
+const TOUR_M = {
+  "Le dessin est interactif": {text: "Touchez une <b>cote</b> ou un trait du dessin : il s'agrandit pour la saisie. Essayez maintenant, la visite continue toute seule."},
+  "Modifier une cote": {text: "Tapez la valeur, puis ▶ pour le segment suivant. « Fixe / X / Y » transforme la cote en variable, renseignée ligne par ligne dans le tableau. Le × revient à la feuille entière."},
+  "Le tableau": {text: "Touchez une case : la feuille zoome sur le tableau. Les flèches du clavier passent d'une case à l'autre, <b>✓ Terminé</b> revient à la feuille."},
+  "Ajouter un pliage": {text: "Le bouton rouge <b>+</b> en bas de l'écran ouvre le choix du modèle : profils pliés, croquis 3D ou vos propres modèles.", el: () => document.querySelector('.mnav [data-m="add"]')},
+  "Dessiner à main levée": {text: "Pour une forme spéciale : « Main levée » dans le choix du modèle, ou ce bouton. Un appui pour le départ, un appui par pli, puis <b>Terminer</b>. Longueurs calées sur 5 mm, angles sur 15°."},
+  "Vos pliages": {text: "Chaque carte est un pliage : touchez-la pour le sélectionner. La disquette l'enregistre comme <b>modèle</b>. En dessous : dupliquer, monter, descendre, supprimer."},
+  "Notes avec flèche": {text: "« + Ajouter une note » puis touchez le dessin : pli écrasé, crantage, ourlet… Faites glisser le texte bleu pour le déplacer."},
+  "Le récap": {text: "Le bouton <b>Pliages</b> en bas ouvre la liste de vos pliages avec leurs <b>repères</b> : touchez-en un pour y aller. Dans le débit, elle devient la <b>légende</b> des bandes.", el: () => document.querySelector('.mnav [data-m="recap"]')},
+  "Sortir les documents": {text: "<b>PDF</b> en bas de l'écran télécharge le PDF de l'onglet affiché. « Dossier complet » regroupe feuilles + débit + expédition. « Enregistrer » garde l'affaire en .json."},
+  "Plein écran": {title: "Réglages et aide", text: "<b>Réglages</b> en bas ouvre et ferme ce panneau. <b>Aide</b> relance cette visite ou la vidéo. Bon travail !", el: () => document.querySelector('.mnav [data-m="side"]')}
+};
+function tStep(i){ const st = TOUR[i]; return st && isMobile() && TOUR_M[st.title] ? Object.assign({}, st, TOUR_M[st.title]) : st; }
 function tourPlace(){
   if (TI < 0) return;
-  const st = TOUR[TI], el = st.el && st.el();
+  const st = tStep(TI), el = st.el && st.el();
   const vw = innerWidth, vh = innerHeight, bw = Math.min(360, vw - 24);
   tourBox.style.width = bw + "px";
   if (!el){ tourMask.style.cssText = "left:50%;top:50%;width:0;height:0"; tourBox.style.left = (vw - bw)/2 + "px"; tourBox.style.top = Math.max(20, vh/2 - tourBox.offsetHeight/2) + "px"; tourBox.classList.add("center"); return; }
@@ -2665,16 +2755,17 @@ function tourPlace(){
   else if (x - 14 - bw > 0){ bx = x - 14 - bw; by = y; }
   else if (y + h + 14 + bh < vh){ bx = x; by = y + h + 14; }
   else { bx = x; by = Math.max(8, y - 14 - bh); }
+  if (isMobile()){ bx = (vw - bw) / 2; by = (r.top + r.height / 2 < vh / 2) ? vh - bh - 8 : 8; }
   bx = Math.max(8, Math.min(vw - bw - 8, bx)); by = Math.max(8, Math.min(vh - bh - 8, by));
   tourBox.style.left = bx + "px"; tourBox.style.top = by + "px";
 }
 function tourShow(i){
   clearInterval(TWAIT); TWAIT = null;
   if (i < 0 || i >= TOUR.length) return tourEnd();
-  TI = i; const st = TOUR[i];
+  TI = i; const st = tStep(i);
   try { st.before && st.before(); } catch(e){}
   if (isMobile()){ try { const el = st.el && st.el(); document.body.classList.toggle("m-side", !!(el && el.closest && el.closest("#side"))); document.body.classList.remove("m-recap"); } catch(e){} }
-  try { const el = st.el && st.el(); if (el && el !== pop){ el.scrollIntoView({block: "nearest"}); document.documentElement.scrollTop = 0; document.body.scrollTop = 0; } } catch(e){}
+  try { const el = st.el && st.el(); if (el && el !== pop && !el.closest(".mnav")){ if (isMobile()) el.scrollIntoView({block: "center"}); else { el.scrollIntoView({block: "nearest"}); document.documentElement.scrollTop = 0; document.body.scrollTop = 0; } } } catch(e){}
   tourBox.innerHTML = `<div class="tb-step">${i+1} / ${TOUR.length}</div><h4>${st.title}</h4><p>${st.text}</p>
     ${st.wait ? `<div class="tb-try">À vous : faites-le sur la feuille, la visite continue toute seule.</div>` : ""}
     <div class="tb-act"><button class="btn" data-tour="end">Quitter</button><span></span>
